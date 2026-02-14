@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cutest Cow Game</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
+
+<style>
+body {
+  margin:0;
+  width:100vw;
+  height:100vh;
+  background:pink;
+  font-family:'Luckiest Guy', cursive;
+  overflow:hidden;
+}
+
+.page {
+  display:none;
+  width:100%;
+  height:100%;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+  position:absolute;
+  top:0;
+  left:0;
+}
+
+.active { display:flex; }
+
+h1 { color:white; }
+
+.cow { font-size:120px; }
+
+button {
+  padding:12px 24px;
+  font-size:18px;
+  border:none;
+  border-radius:20px;
+  background:hotpink;
+  color:white;
+  cursor:pointer;
+}
+
+.nextBtn {
+  position:absolute;
+  bottom:20px;
+  right:20px;
+}
+
+/* YES / NO */
+#yesBtn { position:absolute; bottom:120px; left:40%; }
+#noBtn  { position:absolute; bottom:120px; left:55%; }
+
+/* MEMORY GAME */
+.grid {
+  display:grid;
+  grid-template-columns:repeat(4, 1fr);
+  gap:15px;
+  margin-top:20px;
+}
+.card {
+  width:90px;
+  height:90px;
+  background:hotpink;
+  border-radius:15px;
+  font-size:40px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:transparent;
+  cursor:pointer;
+}
+
+.card.revealed {
+  color:white;
+  cursor:default;
+}
+
+/* FINAL PAGE */
+#finalPage {
+  background:linear-gradient(#ff99cc,#ffccff);
+}
+
+#teddy { font-size:130px; }
+
+.firework {
+  position:absolute;
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  animation:fall 2s linear infinite;
+}
+
+@keyframes fall {
+  from { transform:translateY(-10px); }
+  to { transform:translateY(110vh); }
+}
+</style>
+</head>
+
+<body>
+
+<!-- PAGE 1 -->
+<div id="page1" class="page active">
+  <h1>Are you the cutest cow ever?</h1>
+  <div class="cow">🐄😊</div>
+  <button id="yesBtn">Yes</button>
+  <button id="noBtn">No</button>
+</div>
+
+<!-- PAGE 2 -->
+<div id="page2" class="page">
+  <h1>That’s right you’re the cutest cow 😂🐄</h1>
+  <button class="nextBtn" id="toMemory">Next</button>
+</div>
+
+<!-- PAGE 3 -->
+<div id="page3" class="page">
+  <h1>Match the cute pairs 💗</h1>
+  <div class="grid" id="grid"></div>
+  <button class="nextBtn" id="toFinal" style="display:none;">Next</button>
+</div>
+
+<!-- PAGE 4 -->
+<div id="finalPage" class="page">
+  <div id="teddy">🧸</div>
+  <h1>🎉 Happy Singles Day! 🎉</h1>
+</div>
+
+<!-- SOUNDS -->
+<audio id="moo" preload="auto" src="https://cdn.pixabay.com/download/audio/2025/08/15/audio_33677af228.mp3"></audio>
+<audio id="correct" preload="auto" src="https://cdn.pixabay.com/download/audio/2026/01/24/audio_d050f34e8a.mp3"></audio>
+<audio id="wrong" preload="auto" src="https://cdn.pixabay.com/download/audio/2022/11/21/audio_136661e554.mp3"></audio>
+
+<!-- BACKGROUND MUSIC (ADDED) -->
+<audio id="bgMusic" loop preload="auto"
+  src="https://cdn.pixabay.com/download/audio/2023/04/04/audio_8ff7bcf37b.mp3">
+</audio>
+
+<script>
+const page1 = page2 = page3 = finalPage = null;
+const pages = {
+  p1: document.getElementById("page1"),
+  p2: document.getElementById("page2"),
+  p3: document.getElementById("page3"),
+  p4: document.getElementById("finalPage")
+};
+
+function show(page){
+  Object.values(pages).forEach(p=>p.classList.remove("active"));
+  page.classList.add("active");
+}
+
+/* Sounds */
+const moo = document.getElementById("moo");
+const correct = document.getElementById("correct");
+const wrong = document.getElementById("wrong");
+
+/* BACKGROUND MUSIC (ADDED) */
+const bgMusic = document.getElementById("bgMusic");
+function startMusic(){
+  bgMusic.volume = 0.3;
+  bgMusic.play().catch(()=>{});
+}
+document.body.addEventListener("click", startMusic, { once:true });
+document.body.addEventListener("touchstart", startMusic, { once:true });
+
+function play(sound){
+  sound.currentTime = 0;
+  sound.play();
+}
+
+/* YES */
+document.getElementById("yesBtn").onclick = () => {
+  play(moo);
+  show(pages.p2);
+};
+
+/* NO RUNS */
+const noBtn = document.getElementById("noBtn");
+function moveNo(){
+  noBtn.style.left = Math.random()*70 + "%";
+  noBtn.style.bottom = Math.random()*50 + "px";
+}
+noBtn.addEventListener("mouseenter", moveNo);
+noBtn.addEventListener("touchstart", moveNo);
+
+/* NEXT */
+document.getElementById("toMemory").onclick = () => {
+  show(pages.p3);
+  startGame();
+};
+
+/* MEMORY GAME */
+const emojis = ["🐄","🐄","🌸","🌸","🍓","🍓","🧸","🧸","💗","💗","🐮","🐮"];
+let first=null, lock=false, matches=0;
+
+function startGame(){
+  const grid = document.getElementById("grid");
+  grid.innerHTML="";
+  matches=0;
+  document.getElementById("toFinal").style.display="none";
+
+  emojis.sort(()=>Math.random()-0.5).forEach(e=>{
+    const card=document.createElement("div");
+    card.className="card revealed";
+    card.textContent=e;
+    grid.appendChild(card);
+
+    setTimeout(()=>card.classList.remove("revealed"),3000);
+    card.onclick=()=>handle(card);
+  });
+}
+
+function handle(card){
+  if(lock || card.classList.contains("revealed")) return;
+  card.classList.add("revealed");
+
+  if(!first){ first=card; return; }
+
+  if(first.textContent===card.textContent){
+    play(correct);
+    matches++;
+    first=null;
+    if(matches===3){
+      document.getElementById("toFinal").style.display="block";
+    }
+  } else {
+    play(wrong);
+    lock=true;
+    setTimeout(()=>{
+      first.classList.remove("revealed");
+      card.classList.remove("revealed");
+      first=null;
+      lock=false;
+    },800);
+  }
+}
+
+/* FINAL */
+document.getElementById("toFinal").onclick = ()=>{
+  show(pages.p4);
+  fireworks();
+};
+
+function fireworks(){
+  for(let i=0;i<120;i++){
+    const f=document.createElement("div");
+    f.className="firework";
+    f.style.left=Math.random()*100+"vw";
+    f.style.background=`hsl(${Math.random()*360},100%,70%)`;
+    f.style.animationDelay=Math.random()*2+"s";
+    document.body.appendChild(f);
+  }
+}
+</script>
+
+</body>
+</html>
